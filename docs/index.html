@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>고양 나이트맵 | 야간 보행환경 안전지도</title>
+
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  >
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #eef2f5;
+      color: #182b38;
+      font: 16px/1.65 system-ui, sans-serif;
+    }
+
+    header {
+      background: #122f3a;
+      color: white;
+      padding: 36px max(24px, calc((100vw - 1140px) / 2));
+    }
+
+    header p {
+      color: #c0d5dc;
+      margin: 8px 0;
+    }
+
+    h1 {
+      font-size: 32px;
+      margin: 8px 0;
+    }
+
+    h2 {
+      font-size: 21px;
+      margin: 0 0 16px;
+    }
+
+    small,
+    .muted {
+      color: #617681;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 20px;
+      background: #dff4ee;
+      color: #216253;
+      font-size: 13px;
+    }
+
+    main {
+      max-width: 1188px;
+      margin: auto;
+      padding: 24px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .card,
+    section {
+      background: white;
+      border: 1px solid #dce5e9;
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+
+    .stats {
+      display: flex;
+      gap: 24px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .stats strong {
+      display: block;
+      font-size: 30px;
+    }
+
+    .stats span {
+      font-size: 13px;
+      color: #617681;
+    }
+
+    button {
+      font: inherit;
+      border: 1px solid #bdd0d7;
+      background: white;
+      border-radius: 8px;
+      padding: 8px 16px;
+      cursor: pointer;
+      margin: 0 8px 12px 0;
+    }
+
+    button.active {
+      background: #14685e;
+      color: white;
+      border-color: #14685e;
+    }
+
+    button:focus-visible {
+      outline: 3px solid #e4ad38;
+      outline-offset: 3px;
+    }
+
+    img {
+      width: 100%;
+      border-radius: 10px;
+      display: block;
+    }
+
+    #map {
+      height: 470px;
+      border-radius: 12px;
+    }
+
+    #empty {
+      padding: 28px;
+      background: #f3f6f8;
+      border-radius: 10px;
+    }
+
+    li {
+      margin: 6px 0;
+    }
+
+    .legend {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .legend-line {
+      width: 28px;
+      height: 5px;
+      border-radius: 3px;
+      background: #147e73;
+    }
+
+    .legend-line.purple {
+      background: #6c5fa4;
+    }
+
+    .leaflet-popup-content {
+      line-height: 1.6;
+    }
+
+    .leaflet-popup-content p {
+      margin: 10px 0;
+    }
+
+    .leaflet-popup-content ul {
+      padding-left: 20px;
+    }
+
+    .meter {height:14px;background:#e5edf0;border-radius:30px;overflow:hidden;margin:0 0 16px}
+    .meter > div {height:100%;border-radius:30px}
+    figure {margin:0} figcaption {font-size:13px;color:#617681;padding-top:6px}
+    footer {
+      font-size: 13px;
+      color: #617681;
+      padding: 8px 0 32px;
+    }
+
+    @media (max-width: 700px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      header {
+        padding: 24px;
+      }
+
+      main {
+        padding: 16px;
+      }
+
+      .card,
+      section {
+        padding: 18px;
+      }
+
+      #map {
+        height: 400px;
+      }
+    }
+
+
+/* Night Map dashboard layout */
+:root{--navy:#101f33;--blue:#1969e9;--ink:#17263d;--line:#e1e8f0}
+html{scroll-behavior:smooth}
+body{display:flex;background:#f3f6fa;color:var(--ink);font-family:system-ui,"Malgun Gothic",sans-serif;font-size:14px}
+.sidebar{width:266px;flex:0 0 266px;min-height:100vh;position:sticky;top:0;height:100vh;background:linear-gradient(155deg,#10253c,#0b1a2c);color:#eef5ff;padding:24px 15px;display:flex;flex-direction:column;z-index:1001}
+.brand{display:flex;align-items:center;gap:11px;padding:0 4px 22px;border-bottom:1px solid #ffffff23}
+.brand strong{font-size:23px;letter-spacing:-.7px;white-space:nowrap}
+.brand small{display:block;font-size:10px;color:#b8c8da;margin-top:4px}
+.brand-moon{font-size:42px;color:#87c4ff;line-height:1}
+.side-label{color:#8fa9c5;font-size:11px;letter-spacing:.09em;text-transform:uppercase;margin:23px 10px 10px;font-weight:700}
+.side-nav{display:grid;gap:5px}
+button.nav-item{border:0;margin:0;padding:12px 13px;border-radius:9px;background:transparent;color:#d9e5f3;text-align:left;font-size:13px}
+button.nav-item:hover,button.nav-item.selected{background:#2b4b71;color:white}
+.layer-check{font-size:13px;display:flex;align-items:center;gap:10px;padding:9px 12px;color:#dbe7f7}
+.layer-check input{accent-color:#3185f5;width:16px;height:16px}
+.side-foot{margin-top:auto;border-top:1px solid #ffffff2a;padding:18px 10px 2px;font-size:11px;color:#b4c6d9;line-height:1.8}
+.app-main{min-width:0;flex:1}
+header{padding:15px 28px;background:white;color:var(--ink);border-bottom:1px solid var(--line)}
+header h1{display:none}header p{display:none}header .badge{font-size:12px;border-radius:6px;background:#e9f2ff;color:#2461a8}
+.topnav{position:sticky;top:0;z-index:900;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:7px;padding:9px 20px;overflow-x:auto}
+button.top-tab{white-space:nowrap;font-size:13px;padding:9px 16px;margin:0;background:#f2f5f9;border:1px solid #e6ebf2;border-radius:6px}
+button.top-tab.active{background:#1969e9;color:#fff;border-color:#1969e9}
+.top-caption{margin-left:auto;white-space:nowrap;color:#718096;font-size:11px}
+main{max-width:none;margin:0;padding:20px 22px}
+.dashboard-intro,.section-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.dashboard-intro h2,.section-heading h2{margin:0;font-size:19px}
+.dashboard-intro p,.section-heading p{margin:2px 0 0;color:#6d7f92;font-size:12px}
+.data-label{border-radius:20px;background:#e8f1fc;color:#1e65b5;padding:5px 11px;font-size:11px;white-space:nowrap}
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 17px;box-shadow:0 2px 8px #132a4210}
+.kpi span{display:block;color:#728198;font-size:12px}.kpi strong{font-size:27px;line-height:1.5}.kpi small{font-size:13px;margin-left:3px}
+section,.card{border:1px solid var(--line);border-radius:12px;padding:20px;background:white;box-shadow:0 2px 8px #132a4208;margin-bottom:16px}
+#map-section{order:0}
+#map{height:540px;border-radius:9px}
+.legend{font-size:12px;gap:18px}
+#cards{gap:12px}
+#cards .card{padding:18px}
+#cards .stats{gap:15px}#cards .stats strong{font-size:24px}
+#route-images #routeImage{max-height:380px;object-fit:contain;background:#f1f5fa}
+#photo-section img{max-height:290px;object-fit:contain;background:#f4f6f8}
+section{scroll-margin-top:80px}
+@media(min-width:1100px){main{display:grid;grid-template-columns:1.15fr 1fr;gap:0 16px}.dashboard-intro,.kpi-row,#map-section,#cards-section,#photo-section,#route-images,footer{grid-column:1/-1}#map{height:560px}}
+@media(max-width:900px){.sidebar{width:205px;flex-basis:205px}.brand strong{font-size:18px}.brand-moon{font-size:30px}.kpi-row{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:650px){body{display:block}.sidebar{position:relative;width:auto;height:auto;min-height:0;padding:14px}.brand{padding-bottom:8px}.side-nav{display:flex;overflow-x:auto}.side-nav .nav-item{white-space:nowrap}.side-label,.layer-check,.side-foot{display:none}main{padding:12px}.topnav{padding:8px}.top-caption{display:none}.kpi-row{gap:7px}.kpi{padding:10px}#map{height:460px}header{padding:8px 14px}}
+
+  .sidebar{overflow-y:auto}
+  #map{height:clamp(440px,68vh,750px)}
+  .photo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+  .photo-grid figure{margin:0}
+  #photo-section .photo-grid img{height:148px;width:100%;object-fit:cover}
+  .photo-grid figcaption{padding:6px 0;color:#45556a}
+  .field-popup img{max-height:205px;object-fit:contain;margin-top:8px;background:#f3f6fa}
+  .leaflet-container .leaflet-tooltip{color:#16263e}
+  @media(max-width:650px){.side-label,.layer-check{display:flex}.layer-check{padding:4px 12px}.side-foot{display:none}}
+  .ui-icon{display:inline-block;width:18px;height:18px;flex:none;vertical-align:middle}
+  .brand-moon{display:grid;place-items:center;width:37px;height:37px;border-radius:12px;background:#24476d}
+  .brand-moon .ui-icon{width:24px;height:24px}
+  button.nav-item{display:flex;align-items:center;gap:9px}
+  .map-key{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+  .map-key > span{display:inline-flex;align-items:center;gap:7px;border:1px solid #dce5ee;background:#f8fafc;border-radius:7px;padding:4px 8px;font-size:12px;color:#33465e}
+  .map-key .dash{width:20px;border-top:3px dashed var(--dash)}
+  .map-key .lit{--dash:#22c55e}.map-key .dark{--dash:#f43f5e}
+  .map-key .mark,.map-pin{display:grid;place-items:center;border-radius:50%;color:#fff;background:var(--pin)}
+  .map-key .mark{width:18px;height:18px}.map-key .mark .ui-icon{width:12px;height:12px}
+  .map-key .walk,.pin-walk{--pin:#a94409}.map-key .lamp,.pin-lamp{--pin:#1747a6}
+  .map-key .warning,.pin-warning{--pin:#ffe1a0;color:#703700}
+  .map-pin{border:2px solid #fff;box-shadow:0 2px 6px #132a424d}
+  .map-pin .ui-icon{width:15px;height:15px}.pin-warning .ui-icon{width:20px;height:20px}
+  .photo-grid figure{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .photo-grid figcaption{padding:8px 11px;font-size:13px}
+  .field-popup strong{font-size:15px;color:var(--ink)}.field-popup p{margin:5px 0 10px;color:#45556a}
+  #mapnote{margin-bottom:0;font-size:12px}
+  </style>
+</head>
+
+<body>
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-moon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5Z"/></svg></span><div><strong>고양 Night Map</strong><small>중부대학교 주변 야간 보행안전 지도</small></div></div>
+    <div class="side-label">지도 메뉴</div>
+    <nav class="side-nav">
+      <button class="nav-item selected" data-target="map-section"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg>종합 지도</button>
+      <button class="nav-item" data-target="light-section"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 16c0-2-3-3-3-7a7 7 0 0 1 14 0c0 4-3 5-3 7zm1 4h6m-5 2h4"/></svg>시설 현황 지도</button>
+      <button class="nav-item" data-target="people-section"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3m3-17a3 3 0 0 1 0 6m3 11v-3a6 6 0 0 0-3-5"/></svg>유동인구 지도</button>
+      <button class="nav-item" data-target="cards-section"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2"/><path d="m7 22 3-6m6 6-2-5-3-3 1-5m-6 4 3-3 3-1 3 4h4"/></svg>보행환경</button>
+      <button class="nav-item" data-target="photo-section"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1"/><path d="m3 17 5-4 4 3 4-5 5 5"/></svg>현장 자료</button>
+    </nav>
+    <div class="side-label">표시할 레이어</div>
+    <label class="layer-check"><input id="toggleLighting" type="checkbox" checked> 밝기 참고 구간</label>
+    <label class="layer-check"><input id="toggleCctv" type="checkbox"> CCTV 위치 (임시)</label>
+    <label class="layer-check"><input id="togglePoints" type="checkbox" checked> 보행환경 관찰 위치</label>
+    <label class="layer-check"><input id="toggleLamps" type="checkbox" checked> 가로등 미점등 위치</label>
+    <label class="layer-check"><input id="toggleWarnings" type="checkbox" checked> 보도 끊김 주의</label>
+    <div class="side-foot">세븐 · 윤창아파트 방향<br>중부대학교 주변 야간 보행환경</div>
+  </aside>
+  <div class="app-main">
+  <div class="topnav"><button data-target="map-section" class="top-tab active">종합 지도</button><button data-target="light-section" class="top-tab">시설 현황</button><button data-target="people-section" class="top-tab">유동인구</button><button data-target="cards-section" class="top-tab">보행환경</button><button data-target="photo-section" class="top-tab">현장 사진</button></div>
+  <main>
+    <div class="dashboard-intro"><div><h2>야간 보행환경 종합 현황</h2><p>중부대학교 주변 두 보행 경로의 시설·보행환경을 한눈에 확인하세요.</p></div></div>
+    <div class="kpi-row"><div class="kpi"><span>보행 경로</span><strong>2<small>개</small></strong></div><div class="kpi"><span>가로등 집계</span><strong>27<small>개</small></strong></div><div class="kpi"><span>점등 가로등</span><strong>18<small>개</small></strong></div><div class="kpi"><span>미점등 가로등</span><strong>9<small>개</small></strong></div></div>
+    <section id="map-section" class="map-section">
+      <div class="section-heading"><div><h2>종합 지도</h2><p>경로와 시설을 클릭하면 위치별 정보를 확인할 수 있습니다.</p></div></div>
+
+      <div class="legend">
+        <span class="legend-item">
+          <span class="legend-line"></span>
+          세븐 방향
+        </span>
+
+        <span class="legend-item">
+          <span class="legend-line purple"></span>
+          윤창아파트 방향
+        </span>
+      </div>
+
+      <div id="empty">지도를 불러오는 중입니다.</div>
+
+      <div id="map" hidden></div>
+      <div class="map-key" aria-label="지도 범례">
+        <span><i class="dash lit" aria-hidden="true"></i>점등 관찰 구간</span>
+        <span><i class="dash dark" aria-hidden="true"></i>어두운 구간</span>
+        <span><i class="mark warning" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 4.7a1.7 1.7 0 0 1 3 0l7.4 13a1.6 1.6 0 0 1-1.4 2.3h-15a1.6 1.6 0 0 1-1.4-2.3zM12 9v4m0 3.5h.01"/></svg></i>보도 끊김 주의</span>
+        <span><i class="mark walk" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2"/><path d="m7 22 3-6m6 6-2-5-3-3 1-5m-6 4 3-3 3-1 3 4h4"/></svg></i>보행환경</span>
+        <span><i class="mark lamp" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 16c0-2-3-3-3-7a7 7 0 0 1 14 0c0 4-3 5-3 7zm1 4h6m-5 2h4"/></svg></i>미점등 위치</span>
+      </div>
+
+      <p class="muted" id="mapnote">
+        
+      </p>
+    </section>
+
+    
+<section id="people-section">
+  <h2>유동인구 관찰</h2>
+
+
+
+  <h3>해질 무렵</h3>
+  <ul>
+    <li>세븐일레븐 방향: 관찰된 보행자 0명</li>
+    <li>윤창아파트 방향: 약 10분당 1명 관찰</li>
+  </ul>
+
+  <h3>야간</h3>
+  <ul>
+    <li>70분간 보행자 4명 관찰 (두 방향 합계로 추정)</li>
+  </ul>
+
+  <p class="muted">
+    시간대와 관찰 조건에 따라 유동인구는 달라질 수 있습니다.
+  </p>
+</section>
+
+
+    <section id="light-section">
+      <h2>가로등 점등 현황</h2>
+      <p>세븐 방향: <strong>9 / 10개 점등 (90%)</strong></p>
+      <div class="meter"><div style="width:90%;background:#147e73"></div></div>
+      <p>윤창아파트 방향: <strong>9 / 17개 점등 (52.9%)</strong></p>
+      <div class="meter"><div style="width:52.9%;background:#6c5fa4"></div></div>
+      <p class="muted">세븐 방향은 대부분 점등됐지만 체감상 윤창아파트 방향보다 어두웠습니다. 점등률과 체감 밝기는 별도로 기록했습니다.</p>
+      <p class="muted">점등 현황은 방향별 집계입니다. 지도에는 좌표가 확인된 미점등 4곳과 밝기 참고 범위를 구분해 표시합니다.</p>
+    </section>
+
+    <section id="cards-section"><h2>방향별 보행환경</h2><div class="grid" id="cards"></div></section>
+
+    <section id="route-images">
+      <h2>보행 경로 참고 이미지</h2>
+      <p class="muted">
+        두 방향의 경로와 주변 환경을 볼 수 있습니다.
+      </p>
+
+      <div id="tabs"></div>
+
+      <img
+        id="routeImage"
+        alt="선택한 방향의 보행 경로 참고 지도"
+      >
+    </section>
+
+    <section id="photo-section">
+      <h2>현장 사진</h2>
+      <p class="muted">지도에서 위치별로 확인할 수 있는 보행환경 사진입니다.</p>
+      <div id="field-gallery" class="photo-grid"></div>
+    </section>
+
+    <footer>고양 Night Map · 중부대학교 주변 야간 보행환경</footer>
+  </main>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script>
+    // build.py가 아래 두 부분에 실제 데이터를 넣습니다.
+    const data = {"routes": [{"id": "seven", "name": "세븐 방향", "total": 10, "off": 1, "cctv": null, "cctv_note": "중부대 쪽 외에는 현장에서 확인하지 못함", "issues": ["보도 깨짐·갈라짐", "보도블록 미설치", "좁은 보도", "보도 단절로 반대편 횡단 필요"], "night": "대부분 점등됐지만 체감상 윤창 방향보다 어두웠음", "image": "seven.png"}, {"id": "yunchang", "name": "윤창아파트 방향", "total": 17, "off": 8, "cctv": 3, "cctv_note": "약 3개, 위치 확인 필요", "issues": ["보도 파손", "펜스 파손", "좁은 보도", "풀이 보도를 가림", "보도 단절로 반대편 횡단 필요"], "night": "학교 앞 주택가 부근에 미점등 가로등이 많았으며 차도만 있는 곳은 모두 점등되었다는 관찰", "image": "yunchang.png"}], "pedestrians": {"count": 4, "minutes": 70, "scope": "두 방향 합계로 추정 · 확인 필요"}};
+    const geo = {"type": "FeatureCollection", "features": [{"type": "Feature", "properties": {"segment_id": "S01", "route_id": "seven"}, "geometry": {"type": "LineString", "coordinates": [[126.888561469393, 37.7110637626616], [126.885275459114, 37.711926086054], [126.884048424477, 37.7115894533939], [126.883162771566, 37.7109594294265], [126.88229840352, 37.7112220143282], [126.880792881128, 37.7110850855116]]}}, {"type": "Feature", "properties": {"segment_id": "Y01", "route_id": "yunchang"}, "geometry": {"type": "LineString", "coordinates": [[126.888561469393, 37.7110637626616], [126.890028340653, 37.710274625834], [126.892087302931, 37.707983369962], [126.892930620242, 37.7074834675525], [126.89343873655, 37.7068037825673], [126.895365088298, 37.7067417188011]]}}]};
+    const points = [{"route_id": "seven", "lat": 37.7113719438906, "lon": 126.88176570635, "issues": ["좁거나 끊긴 보도"], "photos": []}, {"route_id": "seven", "lat": 37.7116495561938, "lon": 126.886276619195, "issues": ["좁거나 끊긴 보도"], "photos": []}, {"route_id": "seven", "lat": 37.7111209061219, "lon": 126.881201438652, "issues": ["좁거나 끊긴 보도", "바닥 파손"], "photos": ["field/photo-00.jpg"]}, {"route_id": "seven", "lat": 37.7111626953947, "lon": 126.881006987718, "issues": ["바닥 파손"], "photos": ["field/photo-02.jpg"]}, {"route_id": "yunchang", "lat": 37.7101153420354, "lon": 126.890424370338, "issues": ["차단시설 문제"], "photos": ["field/photo-03.jpg", "field/photo-04.jpg"]}, {"route_id": "yunchang", "lat": 37.7092401323493, "lon": 126.891100882951, "issues": ["차단시설 문제"], "photos": ["field/photo-05.jpg", "field/photo-06.jpg"]}, {"route_id": "yunchang", "lat": 37.707983369962, "lon": 126.892087302931, "issues": ["차단시설 문제"], "photos": ["field/photo-07.jpg"]}, {"route_id": "yunchang", "lat": 37.70643114649268, "lon": 126.89394595243596, "issues": ["보도 상태 확인"], "photos": ["field/photo-08.jpg"]}, {"route_id": "yunchang", "lat": 37.7070776034154, "lon": 126.895163891912, "issues": ["보도 상태 확인"], "photos": ["field/photo-09.jpg"]}, {"route_id": "yunchang", "lat": 37.7062744323526, "lon": 126.896031416514, "issues": ["보도 상태 확인"], "photos": ["field/photo-10.jpg"]}, {"route_id": "yunchang", "lat": 37.706686112749, "lon": 126.894638934378, "issues": ["가로등 미점등"], "photos": []}, {"route_id": "yunchang", "lat": 37.7067125805785, "lon": 126.894615649309, "issues": ["가로등 미점등"], "photos": []}, {"route_id": "yunchang", "lat": 37.710810836053064, "lon": 126.8891787058838, "issues": ["가로등 미점등"], "photos": []}, {"route_id": "seven", "lat": 37.7118405387146, "lon": 126.885785939307, "issues": ["가로등 미점등"], "photos": []}];
+
+    // 글자를 안전하게 넣는 공통 함수
+    function el(tag, text, parent) {
+      const node = document.createElement(tag);
+
+      if (text !== null && text !== undefined) {
+        node.textContent = text;
+      }
+
+      parent.appendChild(node);
+      return node;
+    }
+
+    // 방향별 요약 카드
+    const cards = document.querySelector('#cards');
+
+    for (const route of data.routes) {
+      const card = el('article', null, cards);
+      card.className = 'card';
+
+      el('h2', route.name, card);
+
+      el(
+        'small',
+        '방향별 보행환경',
+        card
+      );
+
+      const stats = el('div', null, card);
+      stats.className = 'stats';
+
+      const rate = route.total > 0
+        ? (
+            (route.total - route.off) /
+            route.total *
+            100
+          ).toFixed(1) + '%'
+        : '미확인';
+
+      const items = [
+        [route.total + '개', '가로등 · 잠정 집계'],
+        [route.off + '개', '집계 당시 미점등'],
+        [rate, '확인 가로등 점등률']
+      ];
+
+      for (const [value, label] of items) {
+        const item = el('div', null, stats);
+        el('strong', value, item);
+        el('span', label, item);
+      }
+
+      el('p', 'CCTV: ' + route.cctv_note, card);
+
+      const list = el('ul', null, card);
+
+      for (const issue of route.issues) {
+        el('li', issue, list);
+      }
+
+      el('p', '밤 관찰: ' + route.night, card);
+    }
+
+    // 보행 경로 이미지 전환
+    const tabs = document.querySelector('#tabs');
+    const routeImage = document.querySelector('#routeImage');
+    const buttons = [];
+
+    for (const route of data.routes) {
+      const button = el('button', route.name, tabs);
+      button.type = 'button';
+      button.setAttribute('aria-pressed', 'false');
+
+      buttons.push(button);
+
+      button.addEventListener('click', function () {
+        for (const other of buttons) {
+          other.classList.remove('active');
+          other.setAttribute('aria-pressed', 'false');
+        }
+
+        button.classList.add('active');
+        button.setAttribute('aria-pressed', 'true');
+
+        routeImage.src = 'assets/' + route.image;
+        routeImage.alt = route.name + ' 보행 경로 참고 지도';
+      });
+    }
+
+    if (buttons.length > 0) {
+      buttons[0].click();
+    }
+
+    function appendPhoto(parent, path, label) {
+      const link = el('a', null, parent);
+      link.href = 'assets/' + path;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      const photo = el('img', null, link);
+      photo.src = link.href;
+      photo.alt = label;
+      photo.loading = 'lazy';
+    }
+
+    const gallery = document.querySelector('#field-gallery');
+    for (const point of points) {
+      for (const path of point.photos) {
+        const figure = el('figure', null, gallery);
+        const title = point.issues.join(' · ');
+        appendPhoto(figure, path, title);
+        el('figcaption', title, figure);
+      }
+    }
+    // 실제 지도
+    if (geo.features.length > 0) {
+      if (typeof L === 'undefined') {
+        document.querySelector('#empty').textContent =
+          '지도를 불러오지 못했습니다. 인터넷 연결을 확인해주세요.';
+      } else {
+        document.querySelector('#empty').hidden = true;
+        document.querySelector('#map').hidden = false;
+
+        const map = L.map('map', {maxZoom: 21});
+        L.control.scale({imperial:false}).addTo(map);
+        window.nightMap = map;
+
+       
+// 도로 지도와 위성 지도를 전환할 수 있습니다.
+const baseMaps = {
+  '도로 지도 (OpenStreetMap)': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxNativeZoom: 19, maxZoom: 21, referrerPolicy: 'strict-origin-when-cross-origin',
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  }),
+  '위성 지도 (Esri)': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxNativeZoom: 19, maxZoom: 21, attribution: 'Tiles &copy; Esri and contributors'
+  })
+};
+baseMaps['도로 지도 (OpenStreetMap)'].addTo(map);
+let mapTileFailures = 0;
+const tileNotice = L.control({position:'bottomleft'});
+tileNotice.onAdd = function(){
+  const el=L.DomUtil.create('div','map-tile-notice');
+  el.style.cssText='display:none;background:#fff;color:#a12222;padding:8px 10px;border-radius:8px;box-shadow:0 2px 9px #0003;max-width:230px;font:12px/1.5 sans-serif;';
+  el.textContent='배경 지도 서버 연결이 차단되었습니다. 오른쪽 지도 선택 메뉴에서 위성 지도로 전환해 보세요.';
+  return el;
+};
+tileNotice.addTo(map);
+Object.values(baseMaps).forEach(layer=>{
+  layer.on('tileerror',()=>{
+    if(!map.hasLayer(layer)) return;
+    mapTileFailures++;
+    if(mapTileFailures>=3 && tileNotice.getContainer()) tileNotice.getContainer().style.display='block';
+  });
+});
+map.on('baselayerchange',()=>{
+  mapTileFailures=0;
+  if(tileNotice.getContainer()) tileNotice.getContainer().style.display='none';
+});
+
+    
+
+
+        const routesLayer = L.geoJSON(geo, {
+          style: function (feature) {
+            return {
+              color: feature.properties.route_id === 'seven'
+                ? '#147e73'
+                : '#6c5fa4',
+              weight: 6
+            };
+          },
+
+          onEachFeature: function (feature, layer) {
+            const route = data.routes.find(function (item) {
+              return item.id === feature.properties.route_id;
+            });
+
+            const name = route
+              ? route.name
+              : feature.properties.segment_id;
+
+            const popup = document.createElement('div');
+
+            el('strong', name, popup);
+            el('p', '방향별 보행환경', popup);
+
+            if (route) {
+              el(
+                'p',
+                '가로등: ' + route.total + '개 (잠정 집계)',
+                popup
+              );
+
+              el(
+                'p',
+                '집계 당시 미점등: ' + route.off + '개',
+                popup
+              );
+
+              el(
+                'p',
+                'CCTV: ' + route.cctv_note,
+                popup
+              );
+
+              const list = el('ul', null, popup);
+
+              for (const issue of route.issues) {
+                el('li', issue, list);
+              }
+
+              el(
+                'p',
+                '밤 관찰: ' + route.night,
+                popup
+              );
+            }
+
+            if (feature.properties.note) {
+              el(
+                'p',
+                feature.properties.note,
+                popup
+              );
+            }
+
+            layer.bindPopup(popup, {
+              maxWidth: 340,
+              maxHeight: 320
+            });
+
+            layer.bindTooltip(name, {
+              permanent: true,
+              direction: 'top'
+            });
+          }
+        }).addTo(map);
+
+        // 가로등 구간은 경로 위에 얇은 점선으로 표시합니다. 경계는 시각화용 임시값입니다.
+        const yunchangPoints = geo.features.find(f => f.properties.route_id === 'yunchang').geometry.coordinates.map(([lng,lat]) => [lat,lng]);
+        const sevenPoints = geo.features.find(f => f.properties.route_id === 'seven').geometry.coordinates.map(([lng,lat]) => [lat,lng]);
+        const lightSegments = [
+          {name:'윤창 방향 · 어두운 구간 A', status:'off', coords:yunchangPoints.slice(0,2)},
+          {name:'윤창 방향 · 어두운 구간 B', status:'off', coords:yunchangPoints.slice(1,3)},
+          {name:'윤창 방향 · 점등 관찰 구간', status:'on', coords:yunchangPoints.slice(2)},
+          {name:'세븐 방향 · 대부분 점등', status:'on', coords:sevenPoints},
+        ];
+        const lightingLayer = L.layerGroup().addTo(map);
+        window.lightingLayer = lightingLayer;
+        lightSegments.forEach(segment => {
+          L.polyline(segment.coords, {
+            color:segment.status === 'off' ? '#f43f5e' : '#22c55e',
+            weight:5, opacity:.95, dashArray:'5 9', lineCap:'round'
+          }).bindPopup('<strong>'+segment.name+'</strong><p>기존 관찰 내용을 경로 위에 표시한 참고 범위입니다.</p>').addTo(lightingLayer);
+        });
+
+        // CCTV는 실제 설치 위치가 아닌, 윤창 경로상 임시 예시 마커입니다.
+        const cctvLayer = L.layerGroup();
+        window.cctvLayer = cctvLayer;
+        const approxCctv = [0.18,0.50,0.82];
+        function pointAlong(points, fraction) {
+          const seg=(points.length-1)*fraction, idx=Math.min(points.length-2,Math.floor(seg));
+          const t=seg-idx;
+          return [points[idx][0]*(1-t)+points[idx+1][0]*t,points[idx][1]*(1-t)+points[idx+1][1]*t];
+        }
+        approxCctv.forEach((f,i)=>{
+          L.circleMarker(pointAlong(yunchangPoints,f),{
+            radius:7,color:'#1d4ed8',weight:2,fillColor:'#dbeafe',fillOpacity:1
+          }).bindPopup('<strong>CCTV 임시 위치 '+(i+1)+'</strong><p>윤창 방향에서 약 3개 관찰. 이 마커는 실제 CCTV 위치가 아닌 시각화용 임시 배치입니다.</p>').addTo(cctvLayer);
+        });
+
+        const lampIcon = L.divIcon({
+            className: 'map-pin pin-lamp',
+            html: '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 16c0-2-3-3-3-7a7 7 0 0 1 14 0c0 4-3 5-3 7zm1 4h6m-5 2h4"/></svg>',
+            iconSize: [26, 26],
+            iconAnchor: [13, 13],
+            popupAnchor: [0, -13]
+          });
+        const walkIcon = L.divIcon({
+            className: 'map-pin pin-walk',
+            html: '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2"/><path d="m7 22 3-6m6 6-2-5-3-3 1-5m-6 4 3-3 3-1 3 4h4"/></svg>',
+            iconSize: [26, 26],
+            iconAnchor: [13, 13],
+            popupAnchor: [0, -13]
+          });
+        window.pointsLayer = L.layerGroup().addTo(map);
+        window.lampsLayer = L.layerGroup().addTo(map);
+        const bounds = routesLayer.getBounds();
+        for (const point of points) {
+          const coordinates = [point.lat, point.lon];
+          const route = data.routes.find(item => item.id === point.route_id);
+          const isLamp = point.issues.includes('가로등 미점등');
+          const title = point.issues.join(' · ');
+          const popup = document.createElement('div');
+          popup.className = 'field-popup';
+          el('strong', title, popup);
+          el('p', route.name, popup);
+          for (const path of point.photos) appendPhoto(popup, path, title);
+          L.marker(coordinates, {
+            title,
+            icon: isLamp ? lampIcon : walkIcon
+          }).addTo(isLamp ? window.lampsLayer : window.pointsLayer)
+            .bindTooltip(title).bindPopup(popup, {maxWidth:300,maxHeight:360});
+          bounds.extend(coordinates);
+        }
+        map.fitBounds(bounds, {padding:[28,28]});
+        const mapNote = document.querySelector('#mapnote');
+        const lampCount = points.filter(point => point.issues.includes('가로등 미점등')).length;
+        mapNote.textContent = '현장 관찰 ' + points.length + '곳 · 좌표가 확인된 미점등 ' + lampCount + '곳. 점선은 밝기 참고 범위입니다.';
+
+        // 표시 항목을 선택해서 지도를 보기 쉽게 조정할 수 있습니다.
+        L.control.layers(baseMaps).addTo(map);
+      }
+    }
+
+const sidewalkWarnings = [
+  {
+    lat: 37.7114770467086,
+    lng: 126.886866502364,
+    title: "왼쪽 보도 끊김 주의",
+    message: "이 지점부터 왼쪽 보도가 없습니다. 주변 횡단시설을 확인하고 안전한 보도로 이동하세요."
+  },
+  {
+    lat: 37.711926086054,
+    lng: 126.885275459114,
+    title: "오른쪽 보도 끊김 주의",
+    message: "이 지점부터 오른쪽 보도가 없습니다. 주변 횡단시설을 확인하고 안전한 보도로 이동하세요."
+  }
+];
+
+if (window.nightMap && typeof L !== "undefined") {
+  window.warningLayer = L.layerGroup().addTo(window.nightMap);
+  sidewalkWarnings.forEach(w => {
+    const marker = L.marker([w.lat, w.lng], {
+      title: w.title,
+      icon: L.divIcon({
+            className: 'map-pin pin-warning',
+            html: '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 4.7a1.7 1.7 0 0 1 3 0l7.4 13a1.6 1.6 0 0 1-1.4 2.3h-15a1.6 1.6 0 0 1-1.4-2.3zM12 9v4m0 3.5h.01"/></svg>',
+            iconSize: [32, 32],
+            iconAnchor: [16, 16],
+            popupAnchor: [0, -16]
+          })
+    }).addTo(window.warningLayer);
+
+    const popup = document.createElement("div");
+    const title = document.createElement("strong");
+    title.textContent = w.title;
+    const message = document.createElement("p");
+    message.textContent = w.message;
+    popup.append(title, message);
+
+    marker.bindPopup(popup);
+  });
+}
+
+    // Dashboard controls
+    document.querySelectorAll('[data-target]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = document.getElementById(btn.dataset.target);
+        if (!target) return;
+        target.scrollIntoView({behavior:'smooth',block:'start'});
+        document.querySelectorAll('.nav-item,.top-tab').forEach(b => b.classList.toggle('selected', b.dataset.target === btn.dataset.target));
+        document.querySelectorAll('.top-tab').forEach(b => b.classList.toggle('active', b.dataset.target === btn.dataset.target));
+        if (window.nightMap) setTimeout(() => window.nightMap.invalidateSize(), 350);
+      });
+    });
+    [['toggleLighting','lightingLayer'],['toggleCctv','cctvLayer'],['toggleWarnings','warningLayer'],['togglePoints','pointsLayer'],['toggleLamps','lampsLayer']].forEach(([id,key]) => {
+      document.getElementById(id).addEventListener('change', e => {
+        if (!window.nightMap || !window[key]) return;
+        if (e.target.checked) window[key].addTo(window.nightMap);
+        else window.nightMap.removeLayer(window[key]);
+      });
+    });
+  </script>
+</body>
+</html>
