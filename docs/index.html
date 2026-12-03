@@ -279,6 +279,9 @@ section{scroll-margin-top:80px}
   .field-popup strong{font-size:15px;color:var(--ink)}.field-popup p{margin:5px 0 10px;color:#45556a}
   #mapnote{margin-bottom:0;font-size:12px}
   </style>
+  <link rel="stylesheet" href="reports.css">
+  <script src="reports-config.js"></script>
+  <script src="reports.js"></script>
 </head>
 
 <body>
@@ -322,7 +325,44 @@ section{scroll-margin-top:80px}
 
       <div id="empty">지도를 불러오는 중입니다.</div>
 
+      <div class="report-toolbar">
+        <button id="report-add" class="report-button" type="button" disabled>＋ 새 제보</button>
+        <button id="report-cancel-location" class="report-button" type="button" hidden>위치 선택 취소</button>
+        <label id="report-hidden-control" hidden><input type="checkbox" id="report-show-hidden"> 숨긴 핀 보기</label>
+        <p id="report-feedback" role="status"></p>
+      </div>
       <div id="map" hidden></div>
+      <dialog id="report-dialog" aria-labelledby="report-title">
+        <form id="report-form">
+          <h2 id="report-title">보행 불편 제보</h2>
+          <label id="report-category-label">문제 유형
+            <select id="report-category">
+              <option>가로등 고장</option><option>보도 파손</option><option>보도 끊김</option>
+              <option>통행 불가</option><option>기타</option>
+            </select>
+          </label>
+          <label id="report-kind-label" hidden>변경할 내용
+            <select id="report-kind">
+              <option value="correction">설명 수정</option>
+              <option value="resolved">해결됐어요 · 지도에서 숨기기</option>
+              <option value="hidden">지도에서 숨기기</option>
+              <option value="active">아직 불편해요 · 지도에 다시 표시</option>
+            </select>
+          </label>
+          <label>현장 설명
+            <textarea id="report-note" rows="3" maxlength="500" placeholder="공사 펜스가 인도 전체를 막고 있어요."></textarea>
+          </label>
+          <label>사진 (선택)
+            <input id="report-photo" type="file" accept="image/jpeg,image/png,image/webp">
+          </label>
+          <small>저장한 설명과 사진은 즉시 공개됩니다. 얼굴, 차량번호 등 개인정보는 가려주세요.</small>
+          <span id="report-form-message" role="status"></span>
+          <div class="report-actions">
+            <button class="report-button" type="button" id="report-close">취소</button>
+            <button class="report-button" type="submit">지도에 저장</button>
+          </div>
+        </form>
+      </dialog>
       <div class="map-key" aria-label="지도 범례">
         <span><i class="dash lit" aria-hidden="true"></i>점등 관찰 구간</span>
         <span><i class="dash dark" aria-hidden="true"></i>어두운 구간</span>
@@ -526,6 +566,7 @@ section{scroll-margin-top:80px}
         const map = L.map('map', {maxZoom: 21});
         L.control.scale({imperial:false}).addTo(map);
         window.nightMap = map;
+        const reports = NightmapReports(map);
 
        
 // 도로 지도와 위성 지도를 전환할 수 있습니다.
@@ -699,11 +740,12 @@ map.on('baselayerchange',()=>{
           el('strong', title, popup);
           el('p', route.name, popup);
           for (const path of point.photos) appendPhoto(popup, path, title);
-          L.marker(coordinates, {
+          const group = isLamp ? window.lampsLayer : window.pointsLayer;
+          const marker = L.marker(coordinates, {
             title,
             icon: isLamp ? lampIcon : walkIcon
-          }).addTo(isLamp ? window.lampsLayer : window.pointsLayer)
-            .bindTooltip(title).bindPopup(popup, {maxWidth:300,maxHeight:360});
+          }).addTo(group).bindTooltip(title).bindPopup(popup, {maxWidth:300,maxHeight:360});
+          reports.attach(popup, 'survey:' + point.route_id + ':' + point.lat + ':' + point.lon, title, marker, group);
           bounds.extend(coordinates);
         }
         map.fitBounds(bounds, {padding:[28,28]});
